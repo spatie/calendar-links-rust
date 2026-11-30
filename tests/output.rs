@@ -9,10 +9,10 @@ use spatie_calendar_links::{
     jiff::{fmt::temporal::DateTimeParser, tz::TimeZoneDatabase},
 };
 
-fn zoned(value: &str, database: &TimeZoneDatabase) -> jiff::Zoned {
+fn zoned(value: &str, database: &TimeZoneDatabase) -> jiff::ZonedDateTime {
     if value.ends_with(']') {
         DateTimeParser::new()
-            .parse_zoned_with(database, value)
+            .parse_zoned_datetime_with(database, value)
             .unwrap()
     } else {
         format!("{value}[{}]", &value[value.len() - 6..])

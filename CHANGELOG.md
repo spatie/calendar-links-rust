@@ -2,6 +2,10 @@
 
 All notable changes to `spatie-calendar-links` will be documented in this file.
 
+## Unreleased
+
+- Upgrade to jiff 1.0. Event constructors and getters now use `jiff::ZonedDateTime` instead of `jiff::Zoned`. All re-exported jiff types, including timestamps, dates and timezones, now come from jiff 1.0.
+
 ## 1.0.0 - 2026-11-24
 
 - Generate Google, Yahoo, Outlook and Office 365 calendar links, ICS files and data URIs.
