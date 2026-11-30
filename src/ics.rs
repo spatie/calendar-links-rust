@@ -1,7 +1,7 @@
 use crate::{Error, Generator, Link};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use jiff::{
-    Timestamp, ToSpan, Zoned,
+    Timestamp, ToSpan, ZonedDateTime,
     civil::DateTime,
     tz::{Dst, Offset, TimeZone},
 };
@@ -344,7 +344,7 @@ fn strip_tags(input: &str) -> String {
     output
 }
 
-fn shift_year(date: &Zoned, years: i32) -> Result<Timestamp, Error> {
+fn shift_year(date: &ZonedDateTime, years: i32) -> Result<Timestamp, Error> {
     let shifted = date.checked_add(years.years())?;
     // PHP carries February 29 into March, rather than clamping it to February 28.
     Ok(if date.month() == 2 && date.day() == 29 {

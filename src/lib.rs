@@ -6,7 +6,7 @@ mod ics;
 
 pub use ics::{Ics, IcsOptions, Presentation, Reminder, escape_text};
 pub use jiff;
-use jiff::{ToSpan, Zoned, civil::Date, tz::TimeZone};
+use jiff::{ToSpan, ZonedDateTime, civil::Date, tz::TimeZone};
 
 /// An invalid event, option, or date calculation.
 #[derive(Debug, thiserror::Error)]
@@ -60,8 +60,8 @@ impl Guest {
 #[derive(Clone, Debug)]
 pub struct Link {
     title: String,
-    from: Zoned,
-    to: Zoned,
+    from: ZonedDateTime,
+    to: ZonedDateTime,
     to_timezone: TimeZone,
     all_day: bool,
     description: String,
@@ -74,7 +74,11 @@ impl Link {
     ///
     /// # Errors
     /// Returns [`Error::NegativeDateRange`] if `to` is before `from`.
-    pub fn create(title: impl Into<String>, from: Zoned, to: Zoned) -> Result<Self, Error> {
+    pub fn create(
+        title: impl Into<String>,
+        from: ZonedDateTime,
+        to: ZonedDateTime,
+    ) -> Result<Self, Error> {
         if from.timestamp() > to.timestamp() {
             return Err(Error::NegativeDateRange);
         }
@@ -98,7 +102,7 @@ impl Link {
     /// Returns an error for zero days or dates outside the supported range.
     pub fn create_all_day(
         title: impl Into<String>,
-        from: Zoned,
+        from: ZonedDateTime,
         number_of_days: u32,
     ) -> Result<Self, Error> {
         if number_of_days == 0 {
@@ -123,8 +127,10 @@ impl Link {
         if from > to {
             return Err(Error::NegativeDateRange);
         }
-        let end = to.checked_add(1.day())?.to_zoned(timezone.clone())?;
-        let mut link = Self::create(title, from.to_zoned(timezone)?, end)?;
+        let end = to
+            .checked_add(1.day())?
+            .to_zoned_datetime(timezone.clone())?;
+        let mut link = Self::create(title, from.to_zoned_datetime(timezone)?, end)?;
         link.all_day = true;
         Ok(link)
     }
@@ -176,11 +182,11 @@ impl Link {
         &self.title
     }
     /// The start in its original timezone.
-    pub fn from(&self) -> &Zoned {
+    pub fn from(&self) -> &ZonedDateTime {
         &self.from
     }
     /// The exclusive end, normalized into the start timezone.
-    pub fn to(&self) -> &Zoned {
+    pub fn to(&self) -> &ZonedDateTime {
         &self.to
     }
     /// The original start timezone.
