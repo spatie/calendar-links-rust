@@ -8,11 +8,13 @@ Using this package, you can generate links to add events to calendar systems. He
 ```rust
 use spatie_calendar_links::Link;
 
-Link::create(
+let url = Link::create(
     "Birthday party",
     "2027-03-15T10:00[Europe/Brussels]".parse()?,
     "2027-03-15T17:00[Europe/Brussels]".parse()?,
 )?.google();
+println!("{url}");
+# assert_eq!(url, "https://calendar.google.com/calendar/render?action=TEMPLATE&dates=20270315T100000/20270315T170000&ctz=Europe/Brussels&text=Birthday+party");
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 

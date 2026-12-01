@@ -2,8 +2,10 @@
 #![deny(missing_docs)]
 
 pub mod generators;
+mod guest;
 mod ics;
 
+pub use guest::Guest;
 pub use ics::{Ics, IcsOptions, Presentation, Reminder, escape_text};
 pub use jiff;
 use jiff::{ToSpan, ZonedDateTime, civil::Date, tz::TimeZone};
@@ -36,24 +38,6 @@ pub trait Generator {
     /// # Errors
     /// Returns an error if options or dates cannot be represented.
     fn generate(&self, link: &Link) -> Result<String, Error>;
-}
-
-/// A guest invited to an event.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Guest {
-    email: String,
-    optional: bool,
-}
-
-impl Guest {
-    /// The address, in its original spelling.
-    pub fn email(&self) -> &str {
-        &self.email
-    }
-    /// Whether attendance is optional.
-    pub fn is_optional(&self) -> bool {
-        self.optional
-    }
 }
 
 /// An event that can be added to a calendar.
@@ -152,14 +136,13 @@ impl Link {
     /// # Errors
     /// Returns [`Error::InvalidGuestEmail`] for anything other than a plain email address.
     pub fn guest(mut self, email: impl Into<String>, optional: bool) -> Result<Self, Error> {
-        let email = email.into();
-        validate_email(&email)?;
+        let guest = Guest::new(email.into(), optional)?;
         if !self
             .guests
             .iter()
-            .any(|guest| guest.email.eq_ignore_ascii_case(&email))
+            .any(|existing| existing.email().eq_ignore_ascii_case(guest.email()))
         {
-            self.guests.push(Guest { email, optional });
+            self.guests.push(guest);
         }
         Ok(self)
     }
@@ -319,53 +302,6 @@ fn resolvable(zone: &TimeZone) -> bool {
                         | "Zulu"
                 ))
     })
-}
-
-fn validate_email(email: &str) -> Result<(), Error> {
-    let valid = email.is_ascii()
-        && email.len() <= 254
-        && email.rsplit_once('@').is_some_and(|(local, domain)| {
-            !local.is_empty()
-                && local.len() <= 64
-                && !local.starts_with('.')
-                && !local.ends_with('.')
-                && !local.contains("..")
-                && local
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b".!#$%&'*+-/=?^_`{|}~".contains(&b))
-                && ((domain.contains('.')
-                    && domain.rsplit('.').next().is_some_and(|label| {
-                        label
-                            .as_bytes()
-                            .first()
-                            .is_some_and(u8::is_ascii_alphabetic)
-                    })
-                    && domain.split('.').all(|label| {
-                        !label.is_empty()
-                            && label.len() <= 63
-                            && !label.starts_with('-')
-                            && !label.ends_with('-')
-                            && label
-                                .bytes()
-                                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-                    }))
-                    || domain
-                        .strip_prefix('[')
-                        .and_then(|s| s.strip_suffix(']'))
-                        .is_some_and(|s| {
-                            s.split_once(':')
-                                .filter(|(prefix, _)| prefix.eq_ignore_ascii_case("IPv6"))
-                                .map_or_else(
-                                    || s.parse::<std::net::Ipv4Addr>().is_ok(),
-                                    |(_, address)| address.parse::<std::net::Ipv6Addr>().is_ok(),
-                                )
-                        }))
-        });
-    if valid {
-        Ok(())
-    } else {
-        Err(Error::InvalidGuestEmail(email.to_owned()))
-    }
 }
 
 #[cfg(doctest)]
